@@ -1,0 +1,170 @@
+--- a/userland/src/inject/inject_sb26.c
++++ b/userland/src/inject/inject_sb26.c
+@@ -909,8 +909,159 @@
+     }
+     snprintf(line, sizeof(line), "sb26: loaded in %s uuid=%s\n", prog, uuid_str);
+     sysctlbyname("kern.annibale.say", NULL, NULL, line, strlen(line) + 1);
++}
++
++
++/* ---- PosterBoard empty root _UIScenePresentationView guard (iris49) ---- */
++static void (*g_pv_did_move_orig)(id, SEL);
++static void (*g_pv_layout_orig)(id, SEL);
++static void (*g_pv_set_bg_orig)(id, SEL, id);
++static Ivar g_pv_scene_ivar;
++static Ivar g_pv_host_ivar;
++static char g_pv_hidden_key;
++static unsigned g_pv_log_count;
++
++static BOOL
++sb26_pv_is_poster_root(id view, BOOL *has_host_out)
++{
++    if (!view) return NO;
++    SEL win_sel = sel_registerName("window");
++    id win = ((id (*)(id, SEL))objc_msgSend)(view, win_sel);
++    if (!win) return NO;
++    const char *wcls = object_getClassName(win);
++    if (!wcls || strcmp(wcls, "SBRootSceneWindow") != 0) return NO;
++
++    id scene = g_pv_scene_ivar ? object_getIvar(view, g_pv_scene_ivar) : nil;
++    if (!scene) return NO;
++    SEL id_sel = sel_registerName("identifier");
++    if (!class_respondsToSelector(object_getClass(scene), id_sel)) return NO;
++    id ident = ((id (*)(id, SEL))objc_msgSend)(scene, id_sel);
++    if (!ident) return NO;
++    SEL utf8_sel = sel_registerName("UTF8String");
++    if (!class_respondsToSelector(object_getClass(ident), utf8_sel)) return NO;
++    const char *id_str = ((const char *(*)(id, SEL))objc_msgSend)(ident, utf8_sel);
++    if (!id_str || strstr(id_str, "com.apple.PosterBoard-") == NULL) return NO;
++
++    id host = g_pv_host_ivar ? object_getIvar(view, g_pv_host_ivar) : nil;
++    if (has_host_out) *has_host_out = (host != nil);
++    if (host != nil) return YES;
++
++    id subviews = ((id (*)(id, SEL))objc_msgSend)(view, sel_registerName("subviews"));
++    unsigned long nsub = subviews ? ((unsigned long (*)(id, SEL))objc_msgSend)(subviews, sel_registerName("count")) : 0;
++    if (nsub != 0) {
++        if (has_host_out) *has_host_out = YES;
++        return YES;
++    }
++    id layer = ((id (*)(id, SEL))objc_msgSend)(view, sel_registerName("layer"));
++    if (layer) {
++        id sublayers = ((id (*)(id, SEL))objc_msgSend)(layer, sel_registerName("sublayers"));
++        unsigned long nlsub = sublayers ? ((unsigned long (*)(id, SEL))objc_msgSend)(sublayers, sel_registerName("count")) : 0;
++        if (nlsub != 0) {
++            if (has_host_out) *has_host_out = YES;
++            return YES;
++        }
++    }
++    return YES;
++}
++
++static void
++sb26_pv_apply_guard(id view, const char *why)
++{
++    BOOL has_host = NO;
++    if (!sb26_pv_is_poster_root(view, &has_host)) return;
++
++    id was_hidden = objc_getAssociatedObject(view, &g_pv_hidden_key);
++    if (!has_host) {
++        if (g_pv_set_bg_orig) {
++            g_pv_set_bg_orig(view, sel_registerName("setBackgroundColor:"), nil);
++        }
++        id layer = ((id (*)(id, SEL))objc_msgSend)(view, sel_registerName("layer"));
++        if (layer) {
++            SEL set_lbg = sel_registerName("setBackgroundColor:");
++            if (class_respondsToSelector(object_getClass(layer), set_lbg)) {
++                ((void (*)(id, SEL, void *))objc_msgSend)(layer, set_lbg, NULL);
++            }
++        }
++        ((void (*)(id, SEL, BOOL))objc_msgSend)(view, sel_registerName("setHidden:"), YES);
++        if (!was_hidden) {
++            objc_setAssociatedObject(view, &g_pv_hidden_key, view, OBJC_ASSOCIATION_ASSIGN);
++            if (g_pv_log_count < 32) {
++                g_pv_log_count++;
++                fprintf(stderr, "sb26: hid empty PosterBoard root _UIScenePresentationView %p (%s)\n", view, why);
++            }
++        }
++    } else if (was_hidden) {
++        objc_setAssociatedObject(view, &g_pv_hidden_key, nil, OBJC_ASSOCIATION_ASSIGN);
++        ((void (*)(id, SEL, BOOL))objc_msgSend)(view, sel_registerName("setHidden:"), NO);
++        fprintf(stderr, "sb26: unhid PosterBoard root _UIScenePresentationView %p (host attached)\n", view);
++    }
+ }
+ 
++static void
++sb26_pv_did_move(id self, SEL cmd)
++{
++    if (g_pv_did_move_orig) g_pv_did_move_orig(self, cmd);
++    sb26_pv_apply_guard(self, "didMoveToWindow");
++}
++
++static void
++sb26_pv_layout(id self, SEL cmd)
++{
++    if (g_pv_layout_orig) g_pv_layout_orig(self, cmd);
++    sb26_pv_apply_guard(self, "layoutSubviews");
++}
++
++static void
++sb26_pv_set_bg(id self, SEL cmd, id color)
++{
++    BOOL has_host = NO;
++    if (color != nil && sb26_pv_is_poster_root(self, &has_host) && !has_host) {
++        if (g_pv_set_bg_orig) g_pv_set_bg_orig(self, cmd, nil);
++        sb26_pv_apply_guard(self, "setBackgroundColor");
++        return;
++    }
++    if (g_pv_set_bg_orig) g_pv_set_bg_orig(self, cmd, color);
++}
++
++static void
++sb26_swizzle_class_only(Class cls, SEL sel, IMP new_imp, IMP *orig_out)
++{
++    Method m = class_getInstanceMethod(cls, sel);
++    if (!m) return;
++    IMP old = method_getImplementation(m);
++    const char *types = method_getTypeEncoding(m);
++    if (orig_out) *orig_out = old;
++    if (!class_addMethod(cls, sel, new_imp, types)) {
++        method_setImplementation(m, new_imp);
++    }
++}
++
++static void
++sb26_install_poster_root_fix(void)
++{
++    static int done;
++    if (done) return;
++    Class cls = objc_getClass("_UIScenePresentationView");
++    if (!cls) return;
++    g_pv_scene_ivar = class_getInstanceVariable(cls, "_scene");
++    g_pv_host_ivar = class_getInstanceVariable(cls, "_hostContainerView");
++    if (!g_pv_scene_ivar || !g_pv_host_ivar) {
++        fprintf(stderr, "sb26: poster root fix skipped (scene=%p host=%p)\n",
++            (void *)g_pv_scene_ivar, (void *)g_pv_host_ivar);
++        done = 1;
++        return;
++    }
++    sb26_swizzle_class_only(cls, sel_registerName("didMoveToWindow"),
++        (IMP)sb26_pv_did_move, (IMP *)&g_pv_did_move_orig);
++    sb26_swizzle_class_only(cls, sel_registerName("layoutSubviews"),
++        (IMP)sb26_pv_layout, (IMP *)&g_pv_layout_orig);
++    sb26_swizzle_class_only(cls, sel_registerName("setBackgroundColor:"),
++        (IMP)sb26_pv_set_bg, (IMP *)&g_pv_set_bg_orig);
++    done = 1;
++    fprintf(stderr, "sb26: poster root empty-presentation guard installed (didMove=%d layout=%d setBg=%d)\n",
++        g_pv_did_move_orig != NULL, g_pv_layout_orig != NULL, g_pv_set_bg_orig != NULL);
++}
++
+ __attribute__((constructor)) static void
+ install_sb26(void)
+ {
+@@ -962,6 +1113,7 @@
+     install_unlock();
+     sb26_install_layer_dump();
+     sb26_install_rate(slide);
++    sb26_install_poster_root_fix();
+     install_powerdown_hooks();
+     sb26_install_localization_hooks();
+ }

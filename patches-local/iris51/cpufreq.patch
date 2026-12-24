@@ -1,0 +1,35 @@
+--- a/xnu/files/bsd/dev/annibale/annibale_cpufreq.c
++++ b/xnu/files/bsd/dev/annibale/annibale_cpufreq.c
+@@ -91,14 +91,14 @@
+ #define TSENS_VALID             (1u << 21)
+ #define TSENS_STALE_MS          200     /* a reading older than this no longer stands in for a missing one */
+ #define TSENS_SENSORS           15      /* sensors are numbered from 1 and the widest group ends at 14 */
+-#define HOT_TENTHS              900
+-#define RELEASE_TENTHS          820
+-#define CUT_TENTHS              950
+-#define BATT_WARM_C             42
++#define HOT_TENTHS              880     /* Smooth step-down at 88 C (matches Android without stuttering at 78 C) */
++#define RELEASE_TENTHS          800     /* 80 C hysteresis */
++#define CUT_TENTHS              940     /* Hard thermal cut at 94 C (prevents 102 C resets) */
++#define BATT_WARM_C             42      /* Stock Android warm cap (USB charging ~38.5 C stays unthrottled!) */
+ #define BATT_WARM_RELEASE_C     40
+-#define BATT_HOT_C              45
++#define BATT_HOT_C              45      /* Stock Android hot cap */
+ #define BATT_HOT_RELEASE_C      43
+-#define RISE_TICKS              4       /* 200 ms a level on the way back up */
++#define RISE_TICKS              10      /* 100 ms responsive ramp up */
+ #define STEP_TENTHS             50      /* a tick-to-tick move of the group maximum this large is counted */
+ #define SWING_TENTHS            100     /* a sensor whose own spread over a window reaches this is counted */
+ #define NO_READING              (-10000)
+@@ -408,7 +408,10 @@
+ 		return;
+ 	}
+ 	attributes = out[0];
+-	ceiling = 0;
++	/* Android SM8750 sustainable daily ceiling (overridable via cpufreq_mhz=N):
++	 *   domain 0 (perf 6c): 2918 MHz (table <= 2920000 kHz)
++	 *   domain 1 (prime 2c): 3283 MHz (table <= 3285000 kHz) */
++	ceiling = (d == 0) ? 2920000u : 3285000u;
+ 	PE_parse_boot_argn("cpufreq_mhz", &cap, sizeof(cap));
+ 	if (cap != 0) {
+ 		ceiling = cap * 1000;

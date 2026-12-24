@@ -1,0 +1,11 @@
+--- a/xnu-deps/build/ath12k/src/ath12k/wmi.c
++++ b/xnu-deps/build/ath12k/src/ath12k/wmi.c
+@@ -2461,7 +2461,7 @@
+ 	/* setup commonly used values */
+ 	arg->scan_req_id = 1;
+ 	arg->scan_priority = WMI_SCAN_PRIORITY_LOW;
+-	arg->dwell_time_active = 50;
++	arg->dwell_time_active = 30; /* K80 dwell30 */
+ 	arg->dwell_time_active_2g = 0;
+ 	arg->dwell_time_passive = 150;
+ 	arg->dwell_time_active_6g = 70;

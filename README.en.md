@@ -1,5 +1,7 @@
 # REDMI K80 Pro (`miro`) running iOS 26 · experimental port repository
 
+[December 24 iris51 device validation and patches](patches-local/iris51/README.md)
+
 [iris42 camera and microphone validation and sources](patches-local/iris42/README.md)
 
 This repository records board adaptation, patches, validation and known limitations for running HackiOS on REDMI K80 Pro (SM8750). It is experimental and contains source, patches and documentation only; it does not distribute iOS system files or vendor firmware.
@@ -37,7 +39,7 @@ See the [root.apfs guide (Chinese)](docs/ROOT_APFS.md) to extract, verify and re
 | 🟡 | 3D games | Honkai Impact 3 downloads, logs in and reaches home; login compute crash and landscape rotation fixed; flicker, input latency and long-run audio loss remain |
 | 🟡 | Battery and thermal | CPU/GPU thermal steps and frequency tables ported; battery near 42 C while charging caps performance; long heavy load not accepted yet |
 | 🟡 | Heavy installs | Large IPA installs can still exhaust retained GPU resources; not yet stable for daily use |
-| 🟡 | Wallpapers | Built-in gallery and dynamic preview work with long-run limits; saving a photo as wallpaper still fails |
+| 🟡 | Wallpapers | The lock-screen editor opens and the gallery responds to swipes after the black-screen fix. Spatial Scenes still fail to load |
 | ✅ | Torch and brightness | Torch levels and brightness work and survive reboot |
 | ❌ | Not implemented | Cellular/5G, location, AirDrop, screen mirroring, CarPlay, etc. |
 

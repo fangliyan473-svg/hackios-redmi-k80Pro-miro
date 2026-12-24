@@ -1,0 +1,62 @@
+--- a/osfmk/kern/thread.c
++++ b/osfmk/kern/thread.c
+@@ -120,6 +120,8 @@
+ #include <kern/exc_resource.h>
+ #include <kern/exc_guard.h>
+ #include <kern/telemetry.h>
++#include <mach/task_policy.h>
++#include <mach/task_policy_private.h>
+ #include <kern/policy_internal.h>
+ #include <kern/turnstile.h>
+ #include <kern/sched_clutch.h>
+@@ -2596,6 +2598,8 @@
+ 	uint64_t        interval_ns;
+ 	uint64_t        balance_ns;
+ 	boolean_t       fatal = FALSE;
++	boolean_t bg_rearm = FALSE;
++#define K80_CPUMON_STRIKE1_FLAG 0x20
+ 	boolean_t       send_exc_resource = TRUE; /* in addition to RESOURCE_NOTIFY */
+ 	kern_return_t   kr;
+ 
+@@ -2611,10 +2615,19 @@
+ 	/*
+ 	 * Extract the fatal bit and suspend the monitor (which clears the bit).
+ 	 */
+-	task_lock(task);
+-	if (task->rusage_cpu_flags & TASK_RUSECPU_FLAGS_FATAL_CPUMON) {
+-		fatal = TRUE;
+-		send_exc_resource = TRUE;
++	{
++		int role_now = proc_get_task_policy(task, TASK_POLICY_ATTRIBUTE, TASK_POLICY_ROLE);
++		boolean_t bg_now = task_is_app(task) && !task->task_jetsam_realtime_audio && role_now != TASK_FOREGROUND_APPLICATION;
++		task_lock(task);
++		if (task->rusage_cpu_flags & TASK_RUSECPU_FLAGS_FATAL_CPUMON) {
++			if ((task->rusage_cpu_flags & K80_CPUMON_STRIKE1_FLAG) != 0) {
++				task->rusage_cpu_flags &= ~(unsigned int)K80_CPUMON_STRIKE1_FLAG;
++				if (bg_now) { fatal = TRUE; send_exc_resource = TRUE; }
++			} else { fatal = TRUE; send_exc_resource = TRUE; }
++		} else if (bg_now) {
++			bg_rearm = TRUE;
++		}
++		task_unlock(task);
+ 	}
+ 	/* Only one thread can be here at a time.  Whichever makes it through
+ 	 *  first will successfully suspend the monitor and proceed to send the
+@@ -2722,6 +2735,17 @@
+ #else
+ 		task_terminate_internal(task);
+ #endif
++	} else if (bg_rearm) {
++		task_lock(task);
++		if (task->active && task_is_app(task) && !task->task_jetsam_realtime_audio) {
++			task->rusage_cpu_perthr_percentage = 75;
++			task->rusage_cpu_perthr_interval = 60ULL * NSEC_PER_SEC;
++			task->rusage_cpu_flags |= TASK_RUSECPU_FLAGS_PERTHR_LIMIT | TASK_RUSECPU_FLAGS_FATAL_CPUMON | K80_CPUMON_STRIKE1_FLAG;
++			thread_t th;
++			queue_iterate(&task->threads, th, thread_t, task_threads) { act_set_astledger(th); }
++			printf("process %s[%d]: background CPUMON strike-1 armed fatal 75%%/60s guard\n", procname, pid);
++		}
++		task_unlock(task);
+ 	}
+ }
+ 

@@ -1,0 +1,58 @@
+--- a/xnu/files/iokit/Kernel/GenericARMPE.cpp
++++ b/xnu/files/iokit/Kernel/GenericARMPE.cpp
+@@ -252,7 +252,47 @@
+ 	}
+ 	OSSafeReleaseNULL(existing);
+ }
++
+ 
++/* iOS 26 libimage4 looks up IODeviceTree:/chosen/manifest-properties and
++ * aborts via BRK #1 (SIGTRAP) if absent (breaks mobileassetd). */
++static void
++publishManifestPropertiesNode(void)
++{
++	IORegistryEntry * existing = IORegistryEntry::fromPath("/chosen/manifest-properties", gIODTPlane);
++	if (existing != NULL) {
++		OSSafeReleaseNULL(existing);
++		return;
++	}
++	IORegistryEntry * chosen = IORegistryEntry::fromPath("/chosen", gIODTPlane);
++	if (chosen != NULL) {
++		IORegistryEntry * mp = new IORegistryEntry;
++		if (mp != NULL && mp->init()) {
++			static const char nm[] = "manifest-properties";
++			mp->setName(nm, gIODTPlane);
++			mp->setName(nm);
++			OSData * nd = OSData::withBytes(nm, sizeof(nm));
++			if (nd != NULL) {
++				mp->setProperty("name", nd);
++				nd->release();
++			}
++			mp->attachToParent(chosen, gIODTPlane);
++			IOLog("GenericARMPE: published empty /chosen/manifest-properties\n");
++		}
++		OSSafeReleaseNULL(mp);
++		if (chosen->getProperty("crypto-hash-method") == NULL) {
++			static const char hm[] = "sha2-384";
++			OSData * hd = OSData::withBytes(hm, sizeof(hm));
++			if (hd != NULL) {
++				chosen->setProperty("crypto-hash-method", hd);
++				hd->release();
++				IOLog("GenericARMPE: published /chosen crypto-hash-method=sha2-384\n");
++			}
++		}
++	}
++	OSSafeReleaseNULL(chosen);
++}
++
+ bool
+ GenericARMPE::start(IOService * provider)
+ {
+@@ -340,6 +380,7 @@
+ 
+ 	publishWifiAddress();
+ 	publishHapticsNode(provider);
++	publishManifestPropertiesNode();
+ 	/* BSD looks the platform expert up by class (IOSecureBSDRoot). */
+ 	registerService();
+ 
