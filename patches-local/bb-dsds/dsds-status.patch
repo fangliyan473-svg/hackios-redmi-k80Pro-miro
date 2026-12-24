@@ -1,0 +1,44 @@
+--- a/xnu/files/bsd/dev/annibale/annibale_bb_activation.h
++++ b/xnu/files/bsd/dev/annibale/annibale_bb_activation.h
+@@ -41,7 +41,7 @@
+ #define BBA_SLOTS                       2u
+ #define BBA_ICCID_BYTES                 10u
+ #define BBA_IMSI_BYTES                  8u
+-#define BBA_ACTIVATION_MAX              (7u * 4u + BBA_SLOTS * (3u + BBA_ICCID_BYTES + 3u + BBA_IMSI_BYTES))
++#define BBA_ACTIVATION_MAX              (13u * 4u + BBA_SLOTS * (3u + BBA_ICCID_BYTES + 3u + BBA_IMSI_BYTES))
+ #define BBA_CHIP_INFO_MAX               (3u + 8u + 3u + 8u)
+ 
+ /* One TLV at `out`, or 0 if it does not fit in `room`. */
+@@ -72,7 +72,8 @@
+ {
+ 	enum { CARD_PROVISIONED = 3 };
+ 	static const uint8_t one[][2] = {
+-		{ 0x01, 0 }, { 0x4f, 2 }, { 0x50, CARD_PROVISIONED }, { 0x56, 1 }, { 0x57, 1 }, { 0x52, 0 }
++		{ 0x01, 0 }, { 0x4f, 2 }, { 0x50, CARD_PROVISIONED }, { 0x56, 1 }, { 0x57, 1 }, { 0x52, 0 },
++		{ 0x53, 1 }, { 0x54, 1 }, { 0x58, 0 }, { 0x59, 0 }, { 0x63, 0 }, { 0x64, 0 }
+ 	};
+ 	static const uint8_t slot2_prov = CARD_PROVISIONED;
+ 	uint32_t w = 0;
+@@ -80,7 +81,7 @@
+ 	if (room < BBA_ACTIVATION_MAX) {
+ 		return 0;
+ 	}
+-	for (uint32_t i = 0; i < (extended ? 6u : 5u); i++) {
++	for (uint32_t i = 0; i < (extended ? 12u : 5u); i++) {
+ 		w += bba_tlv(tlvs + w, room - w, one[i][0], &one[i][1], 1);
+ 	}
+ 	if (extended && iccid != BBQ_NULL) {
+@@ -89,9 +90,11 @@
+ 			w += bba_tlv(tlvs + w, room - w, 0x43, imsi, BBA_IMSI_BYTES);
+ 		}
+ 	}
+-	if (extended && iccid2 != BBQ_NULL) {
++	if (extended) {
+ 		w += bba_tlv(tlvs + w, room - w, 0x51, &slot2_prov, 1);
+-		w += bba_tlv(tlvs + w, room - w, 0x46, iccid2, BBA_ICCID_BYTES);
++		if (iccid2 != BBQ_NULL) {
++			w += bba_tlv(tlvs + w, room - w, 0x46, iccid2, BBA_ICCID_BYTES);
++		}
+ 		if (imsi2 != BBQ_NULL) {
+ 			w += bba_tlv(tlvs + w, room - w, 0x47, imsi2, BBA_IMSI_BYTES);
+ 		}

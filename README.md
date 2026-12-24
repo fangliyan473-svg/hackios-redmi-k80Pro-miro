@@ -1,5 +1,7 @@
 # REDMI K80 Pro（`miro`）运行 iOS 26 · 实验性移植仓库
 
+[bb-dsds 蜂窝与双卡实机记录](patches-local/bb-dsds/README.md)
+
 [12 月 24 日 iris51 实机进度与补丁](patches-local/iris51/README.md)
 
 [iris42 相机与麦克风验收及源码](patches-local/iris42/README.md)
@@ -45,7 +47,8 @@
 | 🟡 | 复杂安装负载 | 大体积 IPA 安装时仍可能触发 GPU 资源保留耗尽，尚不能作为稳定使用场景 |
 | 🟡 | 壁纸 | 锁屏长按编辑黑屏已修复，实测可进入画廊并滑动。空间场景仍无法完成加载 |
 | ✅ | 手电筒与亮度 | 手电档位与亮度调节可用，重启后保留亮度 |
-| ❌ | 未实现 | 蜂窝/5G、定位、隔空投送、屏幕镜像、CarPlay 等 |
+| 🟡 | 蜂窝与双卡 | bb-dsds 在测试机验证 5G SA 数据、双卡 VoNR、双向 IMS 短信和双卡信号格，RCS 在联通卡验证 |
+| ❌ | 未实现 | 定位、隔空投送、屏幕镜像、CarPlay 等 |
 
 ## 当前状态摘要
 

@@ -1,5 +1,7 @@
 # REDMI K80 Pro (`miro`) running iOS 26 · experimental port repository
 
+[bb-dsds cellular and dual-SIM validation](patches-local/bb-dsds/README.md)
+
 [December 24 iris51 device validation and patches](patches-local/iris51/README.md)
 
 [iris42 camera and microphone validation and sources](patches-local/iris42/README.md)
@@ -41,7 +43,8 @@ See the [root.apfs guide (Chinese)](docs/ROOT_APFS.md) to extract, verify and re
 | 🟡 | Heavy installs | Large IPA installs can still exhaust retained GPU resources; not yet stable for daily use |
 | 🟡 | Wallpapers | The lock-screen editor opens and the gallery responds to swipes after the black-screen fix. Spatial Scenes still fail to load |
 | ✅ | Torch and brightness | Torch levels and brightness work and survive reboot |
-| ❌ | Not implemented | Cellular/5G, location, AirDrop, screen mirroring, CarPlay, etc. |
+| 🟡 | Cellular and dual SIM | bb-dsds verified 5G SA data, VoNR and two-way IMS SMS on both test SIMs, plus both signal indicators. RCS was verified on the China Unicom SIM |
+| ❌ | Not implemented | Location, AirDrop, screen mirroring, CarPlay, etc. |
 
 ## Summary
 

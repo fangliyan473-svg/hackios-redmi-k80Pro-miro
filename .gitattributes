@@ -6,3 +6,4 @@ patches-local/current-20261222/*.patch whitespace=-blank-at-eol,-space-before-ta
 board/uefi/** text eol=lf
 board/uefi/*.patch whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
 patches-local/iris51/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
+patches-local/bb-dsds/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
