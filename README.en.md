@@ -36,7 +36,7 @@ See the [root.apfs guide (Chinese)](docs/ROOT_APFS.md) to extract, verify and re
 | ✅ | App installation | TrollStore installs decrypted IPA apps |
 | ✅ | Storage and dual boot | APFS data volume, persistent boot menu, Android user data preserved |
 | ✅ | Wi-Fi | 2.4/5 GHz scanning, auto-connect and reconnect after reboot |
-| ✅ | Touch, speaker and buttons | Touch, dual speakers, earpiece/speakerphone switching and auto-lock work; earpiece side-button volume control remains open |
+| ✅ | Touch, speaker and buttons | Touch, dual speakers, earpiece/speakerphone switching, right-edge hardware button bezel animations & volume slider alignment, and auto-lock work; earpiece side-button volume control remains open |
 | ✅ | Sensors and auto-rotate | 9-axis IMU (LSM6DSV orientation remap), `AnnibaleSPU`, portrait/landscape auto-rotate, Measure Level and Compass verified |
 | ✅ | Weather and Dynamic Island | Local Weather Mescal signing (`libannibale-mescal.dylib` + `sapd`) enables live WeatherWidget and city search; Dynamic Island aligned to centered cutout |
 | 🟡 | Camera | iris42 reached up to about 60 fps in rear preview and 28–30 fps in recording. Front 2592×1458 capture, tap-to-focus and still orientation were verified |

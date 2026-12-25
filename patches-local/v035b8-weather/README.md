@@ -14,6 +14,7 @@
 | 横屏通知/控制中心错位 | `v035b7-rotfix` (`bbtest28`) | 合入上游 `#57`（`k_01232055.patch`，采样旋转 IOSurface 物理布局），横屏下拉 Liquid Glass 背景无旋转/拉伸错位 |
 | TrustZone SCM 等待队列 | `bbtest32` / `v035b8-weather` | 合入上游 `k_c6f00d46.patch` 的 SCM `SLEEP/WAKE` waitq 补丁，解决偶发开机 `PAS_AUTH_AND_RESET(modem, pas=4) -> rc=2` 抢锁无信号 |
 | 天气 Mescal 本机签名 | `bbtest33` / `v035b8-weather` | 同步 `hackios-xnu-userland@599731d` 与 K90 `6c6f90d`，注入 `libannibale-mescal.dylib` 并内置 `/annibale/bin/sapd`（Go 1.25.5 + Unicorn 2.1.4）；首次联网自动拉取 4 个 Apple CoreFP 资产至 `/private/var/annibale-sapd/sapd-home`（`SAP session ready in 53.841s`），`signed 20 bytes -> 501 bytes`，桌面天气小组件显示实时温度，天气主程序及搜索新城市均正常 |
+| 右侧实体键映射与音量滑块 | `bbtest34` / `v035b9-buttons` | 新增仅注入 `SpringBoard` 的 `libannibale-miro-buttons.dylib`（[miro_buttons.m](miro_buttons.m)），将 `SBButtonBezelGeometryInfo` 按键边缘挤压动画与 `SBElasticValueViewController` 竖屏音量滑块整体迁移并对齐至 K80 Pro 机身右侧实体音量键（`22.0%–35.8%`，中心 `28.9%`）与电源键（`40.8%–48.8%`） |
 
 ## 120 Hz 帧率对照实验记录
 
@@ -34,6 +35,7 @@
 | [fb-direct-smmu-fallback.patch](fb-direct-smmu-fallback.patch) | `xnu/files/iokit/Kernel/MiniFramebufferDisplaySmmu.inc` | `fbs_map()` 复用 L3 槽位回退至 `fbs_map_page()`，并将 `FBS_MAX_TABLES` / `FBS_MAX_ARENA_PAGES` 扩至 `256` / `64` |
 | [metal-completion-nospam.patch](metal-completion-nospam.patch) | `tools/userland-driver/annibalemetal_completion.inc` | 移除持锁无门控的 `sched add cb` / `deliver` 控制台刷屏日志 |
 | [miro-imu-orientation.patch](miro-imu-orientation.patch) | `userland/src/services/input26_service.c` | K80 Pro LSM6DSV 右手正交方向重映射 `(-y, -x, -z)`（`det = +1`） |
+| [miro_buttons.m](miro_buttons.m) | `libannibale-miro-buttons.dylib`（`SpringBoard`） | K80 Pro 右侧实体音量键/电源键边缘挤压动画与竖屏音量滑块位置映射 |
 
 上游已有提交直接引用的部分不再重复拷贝：
 - K90 `v0.3.5` 内核补丁：`AnnibaleSPU` / `annibale_sensors*`（`k_4224b134`, `k_f0ace833`, `k_e8fb589b`, `k_d5fea95d`）、Metal Memoryless 与 SCM `SLEEP/WAKE` waitq（`k_c6f00d46`）、旋转 IOSurface 物理布局采样 `#57`（`k_01232055`）。
@@ -51,7 +53,9 @@
 | `boot-ios-dual-bb-v035b6-imu.img` | `46f4b236393e4d7ff9a81115fc5fd2261888f2de62029fdc4f8e20356633ab1c` |
 | `boot-ios-dual-bb-v035b7-rotfix.img` | `902de8af74e26f9176c81825cca958ec4663f854e5e50f305bcc204eefbf1bb6` |
 | `boot-ios-dual-bb-v035b8-weather.img` | `65e9487ca8ec2219c2f581822441bd0690c5bbd21a048886b64362e2fd222935` |
+| `boot-ios-dual-bb-v035b9-buttons.img` | `0bc941464fceff8ee9dabd1f91f90ce794addea29e5a5e250625a25c3a455aa3` |
 | `K80Pro-standalone-bbtest33.bin` | `0df3b992e14a26327f1229dc7ceeacf1f22b39460db0288ff2188f3643192731` |
+| `K80Pro-standalone-bbtest34.bin` | `a8df13404dd7bcdde0c9d568c8aece6f2b0bf4e83b053644985dcc2c5d14c3d2` |
 | `kernel-bbtest32.macho` | `e5a265d9046c5d1a9ce54dbdcfe1bfd010710e75405f47a6db33e81154fe322a` |
 | `bbtest23/libannibaleair.dylib` | `dff58b0ea44879048448b885b3398a7c32ab75353be2e914257a6a9edb1ad90a` |
 | `bbtest27/input26-service` | `89181daab1d54d9ededb6b95be4d577f5ecfd98a38159c9f935637a2730f7e3e` |
@@ -59,3 +63,4 @@
 | `bbtest28/AnnibaleMetal` | `b836cb40a30bb70e9589162ecedc17e4a8db2e90d59a9f6937b92f152fcd2122` |
 | `bbtest33/libannibale-mescal.dylib` | `ce9e99e49b82a568f8af1294d02ddfdc4ac6ac250aa7e91467e8cd1092c0f2bc` |
 | `bbtest33/sapd` | `6223a7ac64b677f67f2f19385c2082ce786013df8e6678113c86147cbfa74b02` |
+| `bbtest34/libannibale-miro-buttons.dylib` | `a74c08116cf6e1d46f44f075880ef2eedd059d50433e4c18044ffc373fd4c9be` |
