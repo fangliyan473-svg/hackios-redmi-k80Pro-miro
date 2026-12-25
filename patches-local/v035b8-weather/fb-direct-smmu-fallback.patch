@@ -1,0 +1,60 @@
+--- a/xnu/files/iokit/Kernel/MiniFramebufferDisplaySmmu.inc
++++ b/xnu/files/iokit/Kernel/MiniFramebufferDisplaySmmu.inc
+@@ -96,8 +96,8 @@
+ #define FBS_GRANULE             0x1000u
+ #define FBS_BLOCK               0x200000u
+ 
+-#define FBS_MAX_TABLES          24u                     /* one level 1, three level 2, the rest level 3 */
+-#define FBS_MAX_ARENA_PAGES     8u                      /* kernel pages the tables are carved out of */
++#define FBS_MAX_TABLES          256u                    /* one level 1, three level 2, the rest level 3 */
++#define FBS_MAX_ARENA_PAGES     64u                     /* kernel pages the tables are carved out of */
+ #define FBS_MAX_SLOTS           4u                      /* stream matches that name the display */
+ 
+ struct fbs_table {
+@@ -309,10 +309,8 @@
+ 	}
+ 	bytes = (bytes + FBS_GRANULE - 1) & ~(uint64_t) (FBS_GRANULE - 1);
+ 	while (bytes != 0) {
+-		if ((iova & (FBS_BLOCK - 1)) == 0 && (pa & (FBS_BLOCK - 1)) == 0 && bytes >= FBS_BLOCK) {
+-			if (!fbs_map_block(iova, pa, pte)) {
+-				return false;
+-			}
++		if ((iova & (FBS_BLOCK - 1)) == 0 && (pa & (FBS_BLOCK - 1)) == 0 && bytes >= FBS_BLOCK &&
++		    fbs_map_block(iova, pa, pte)) {
+ 			iova += FBS_BLOCK;
+ 			pa += FBS_BLOCK;
+ 			bytes -= FBS_BLOCK;
+@@ -691,29 +689,22 @@
+ 	return done;
+ }
+ 
+-/*
+- * The bootloader's bank back, for the loader's own screen and for the next kernel. `alone': on the way out,
+- * where no other processor runs and preemption is off, so that the mutex may not be taken and need not be.
+- */
++/* The bootloader's bank back, for the loader's own screen and for the next kernel. */
+ static bool
+-fbs_unroute(bool alone)
++fbs_unroute(void)
+ {
+ 	bool done = true;
+ 
+ 	if (!fbs.routed) {
+ 		return true;
+ 	}
+-	if (!alone) {
+-		annibale_apps_smmu_lock();
+-	}
++	annibale_apps_smmu_lock();
+ 	for (uint32_t i = 0; i < fbs.slot_count; i++) {
+ 		fbs_wr(FBS_SMMU_S2CR(fbs.slots[i]), fbs.saved_s2cr[i]);
+ 		done = done && fbs_rd(FBS_SMMU_S2CR(fbs.slots[i])) == fbs.saved_s2cr[i];
+ 	}
+ 	done = fbs_sync(FBS_SMMU_TLBGSYNC, FBS_SMMU_TLBGSTATUS) && done;
+-	if (!alone) {
+-		annibale_apps_smmu_unlock();
+-	}
++	annibale_apps_smmu_unlock();
+ 	fbs.routed = !done;
+ 	return done;
+ }

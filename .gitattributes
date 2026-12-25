@@ -7,3 +7,4 @@ board/uefi/** text eol=lf
 board/uefi/*.patch whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
 patches-local/iris51/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
 patches-local/bb-dsds/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
+patches-local/v035b8-weather/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof

@@ -1,5 +1,7 @@
 # REDMI K80 Pro (`miro`) running iOS 26 · experimental port repository
 
+[December 25 v035b8-weather validation and patches (earpiece, Dynamic Island, SMMU, Mesa 26.2.5, 9-axis IMU, landscape fix, SCM waitq, Weather Mescal)](patches-local/v035b8-weather/README.md)
+
 [bb-dsds cellular and dual-SIM validation](patches-local/bb-dsds/README.md)
 
 [December 24 iris51 device validation and patches](patches-local/iris51/README.md)
@@ -34,16 +36,18 @@ See the [root.apfs guide (Chinese)](docs/ROOT_APFS.md) to extract, verify and re
 | ✅ | App installation | TrollStore installs decrypted IPA apps |
 | ✅ | Storage and dual boot | APFS data volume, persistent boot menu, Android user data preserved |
 | ✅ | Wi-Fi | 2.4/5 GHz scanning, auto-connect and reconnect after reboot |
-| ✅ | Touch, speaker and buttons | Touch, speaker, volume and auto-lock work |
+| ✅ | Touch, speaker and buttons | Touch, dual speakers, earpiece/speakerphone switching and auto-lock work; earpiece side-button volume control remains open |
+| ✅ | Sensors and auto-rotate | 9-axis IMU (LSM6DSV orientation remap), `AnnibaleSPU`, portrait/landscape auto-rotate, Measure Level and Compass verified |
+| ✅ | Weather and Dynamic Island | Local Weather Mescal signing (`libannibale-mescal.dylib` + `sapd`) enables live WeatherWidget and city search; Dynamic Island aligned to centered cutout |
 | 🟡 | Camera | iris42 reached up to about 60 fps in rear preview and 28–30 fps in recording. Front 2592×1458 capture, tap-to-focus and still orientation were verified |
 | 🟡 | Bluetooth and audio | WCD9395 microphone capture was verified. Bluetooth firmware downloads can still stall, and A2DP quality remains limited |
-| 🟡 | Graphics and performance | Metal, 120 Hz output and PiliPlus video work; 3D-game power/frame-rate and landscape overlays need optimization |
+| 🟡 | Graphics and performance | Mesa 26.2.5, Metal, zero-fallback Display SMMU direct scanout and landscape Notification/Control Center backdrop fix verified; desktop runs ~70–84 fps, 3D games and 120 Hz headroom remain open |
 | 🟡 | 3D games | Honkai Impact 3 downloads, logs in and reaches home; login compute crash and landscape rotation fixed; flicker, input latency and long-run audio loss remain |
 | 🟡 | Battery and thermal | CPU/GPU thermal steps and frequency tables ported; battery near 42 C while charging caps performance; long heavy load not accepted yet |
 | 🟡 | Heavy installs | Large IPA installs can still exhaust retained GPU resources; not yet stable for daily use |
 | 🟡 | Wallpapers | The lock-screen editor opens and the gallery responds to swipes after the black-screen fix. Spatial Scenes still fail to load |
 | ✅ | Torch and brightness | Torch levels and brightness work and survive reboot |
-| 🟡 | Cellular and dual SIM | bb-dsds verified 5G SA data, VoNR and two-way IMS SMS on both test SIMs, plus both signal indicators. RCS was verified on the China Unicom SIM |
+| 🟡 | Cellular and dual SIM | 5G SA data, VoNR, two-way IMS SMS and dual signal bars verified; TrustZone SCM `SLEEP/WAKE` waitq fix ported for intermittent `rc=2` no-signal boots |
 | ❌ | Not implemented | Location, AirDrop, screen mirroring, CarPlay, etc. |
 
 ## Summary

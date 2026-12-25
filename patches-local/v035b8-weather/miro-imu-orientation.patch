@@ -1,0 +1,28 @@
+diff --git a/userland/src/services/input26_service.c b/userland/src/services/input26_service.c
+index 6833f31..99f0b9b 100644
+--- a/userland/src/services/input26_service.c
++++ b/userland/src/services/input26_service.c
+@@ -262,6 +262,7 @@ static int cached_orientation;
+ static uint64_t cached_orientation_time;
+ static bool cached_orientation_valid;
+ static uint64_t last_orientation_dispatch_us;
++static void miro_remap_imu(int32_t xyz[3]) { int32_t ox = xyz[0], oy = xyz[1], oz = xyz[2]; xyz[0] = -oy; xyz[1] = -ox; xyz[2] = -oz; }
+ static IOHIDEventRef create_motion_event_from_sample(uint32_t type, const struct annibale_motion_snapshot_v2 *sample);
+ static IOHIDEventRef create_orientation_event(int orientation, uint64_t ts);
+ extern IOHIDEventRef input26_mag_copy_event(uint32_t type);
+@@ -1295,6 +1296,7 @@ poll_motion(void)
+ 	if (ioctl(fd, ANNIBALE_SENSORS_GET_ACCEL_V2, &accel) == 0 &&
+ 	    accel.sample.received_at && accel.sample.sequence != last_accel_sequence) {
+ 		last_accel_sequence = accel.sample.sequence;
++		miro_remap_imu(accel.sample.xyz_milli);
+ 		pthread_mutex_lock(&motion_lock);
+ 		cached_accel = accel;
+ 		cached_accel_valid = true;
+@@ -1327,6 +1329,7 @@ poll_motion(void)
+ 	if (ioctl(fd, ANNIBALE_SENSORS_GET_GYRO_V2, &gyro) == 0 &&
+ 	    gyro.sample.received_at && gyro.sample.sequence != last_gyro_sequence) {
+ 		last_gyro_sequence = gyro.sample.sequence;
++		miro_remap_imu(gyro.sample.xyz_milli);
+ 		pthread_mutex_lock(&motion_lock);
+ 		cached_gyro = gyro;
+ 		cached_gyro_valid = true;

@@ -1,0 +1,77 @@
+diff --git a/tools/userland-driver/annibalemetal_completion.inc b/tools/userland-driver/annibalemetal_completion.inc
+index b5ee1fb..81b4ced 100644
+--- a/tools/userland-driver/annibalemetal_completion.inc
++++ b/tools/userland-driver/annibalemetal_completion.inc
+@@ -142,17 +142,27 @@ static void *rw_completion_main(void *unused);
+ 
+ @implementation AnnibaleMetalCommandBuffer (Completion)
+ 
+-- (void)annibaleDeliverLater:(NSArray *)handlers
++static dispatch_queue_t
++rw_scheduled_queue(void)
+ {
+-	dispatch_queue_t queue = [_queue annibaleCompletionQueue];
++	static dispatch_queue_t queue; static dispatch_once_t once;
++	dispatch_once(&once, ^{
++		queue = dispatch_queue_create("annibale.metal.scheduled", DISPATCH_QUEUE_SERIAL);
++		dispatch_set_target_queue(queue, dispatch_get_global_queue(QOS_CLASS_USER_INTERACTIVE, 0));
++	});
++	return queue;
++}
+ 
+-	if ([handlers count] == 0) {
+-		return;
+-	}
+-	dispatch_async(queue != nil ? queue : rw_handler_queue(), ^{
+-		for (id handler in handlers) {
+-			((void (^)(id))handler)(self);
+-		}
++- (void)annibaleDeliverLater:(NSArray *)handlers tag:(const char *)tag
++{
++	if ([handlers count] == 0) return;
++	BOOL sched = strstr(tag, "scheduled") != NULL;
++	dispatch_queue_t queue = sched ? rw_scheduled_queue() : ([_queue annibaleCompletionQueue] ?: rw_handler_queue());
++	static unsigned long said_s, said_c; uint64_t queued_us = rw_now_us();
++	unsigned long serial = __atomic_fetch_add(sched ? &said_s : &said_c, 1, __ATOMIC_RELAXED);
++	dispatch_async(queue, ^{
++		uint64_t began_us = rw_now_us(); unsigned long st_before = (unsigned long)[self status];
++		for (id handler in handlers) ((void (^)(id))handler)(self);
+ 	});
+ }
+ 
+@@ -179,7 +189,7 @@ static void *rw_completion_main(void *unused);
+ 	_scheduled = nil;
+ 	__atomic_store_n(&_phase, RW_CB_PHASE_SCHEDULED, __ATOMIC_RELEASE);
+ 	pthread_mutex_unlock(&rw_completion_lock);
+-	[self annibaleDeliverLater:scheduled];
++	[self annibaleDeliverLater:scheduled tag:"scheduled"];
+ 	[scheduled release];
+ 	if (item == NULL || !worker_ready) {
+ 		AnnibaleMetalCommandBuffer *buffer = [self retain];
+@@ -323,7 +333,7 @@ static void *rw_completion_main(void *unused);
+ 	pthread_cond_broadcast(&rw_completion_done);
+ 	pthread_mutex_unlock(&rw_completion_lock);
+ 	rw_timing_completion(commit, began_us - queued_us, fence_us, writeback_us, !_failed);
+-	[self annibaleDeliverLater:completed];
++	[self annibaleDeliverLater:completed tag:"completed"];
+ 	[completed release];
+ }
+ 
+@@ -340,7 +350,7 @@ static void *rw_completion_main(void *unused);
+ 	}
+ 	pthread_mutex_unlock(&rw_completion_lock);
+ 	if (handler != nil) {
+-		[self annibaleDeliverLater:@[ [[handler copy] autorelease] ]];
++		[self annibaleDeliverLater:@[ [[handler copy] autorelease] ] tag:"late-scheduled"];
+ 	}
+ }
+ 
+@@ -357,7 +367,7 @@ static void *rw_completion_main(void *unused);
+ 	}
+ 	pthread_mutex_unlock(&rw_completion_lock);
+ 	if (handler != nil) {
+-		[self annibaleDeliverLater:@[ [[handler copy] autorelease] ]];
++		[self annibaleDeliverLater:@[ [[handler copy] autorelease] ] tag:"late-completed"];
+ 	}
+ }
+ 

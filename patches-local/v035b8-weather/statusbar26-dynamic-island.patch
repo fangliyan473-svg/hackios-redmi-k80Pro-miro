@@ -1,0 +1,184 @@
+--- a/userland/src/inject/statusbar26.m
++++ b/userland/src/inject/statusbar26.m
+@@ -25,10 +25,14 @@
+  * constant in the same computation and keeps full scale.
+  */
+ #import <UIKit/UIKit.h>
++#import <QuartzCore/QuartzCore.h>
+ #include <mach-o/dyld.h>
+ #include <objc/runtime.h>
+ #include <stdio.h>
+ #include <string.h>
++#include <sys/sysctl.h>
++#include <mach/mach_time.h>
++#include <unistd.h>
+ 
+ #define IOS_CUTOUT_GAP 8.0
+ #define CUTOUT_GAP 32.0
+@@ -65,12 +69,88 @@
+ 	        object_getClassName(provider), moved);
+ }
+ 
++static void
++attach_fps_hud(id provider, UIView *container)
++{
++	if (container == nil || [container viewWithTag:0x46505331] != nil) {
++		return;
++	}
++	UILabel *lbl = [[UILabel alloc] initWithFrame:CGRectZero];
++	lbl.tag = 0x46505331;
++	lbl.translatesAutoresizingMaskIntoConstraints = NO;
++	lbl.text = @"-- FPS";
++	lbl.textAlignment = NSTextAlignmentCenter;
++	lbl.font = [UIFont monospacedDigitSystemFontOfSize:10.5 weight:UIFontWeightBold];
++	lbl.textColor = [UIColor colorWithRed:0.19 green:0.82 blue:0.35 alpha:1.0];
++	lbl.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.55];
++	lbl.layer.cornerRadius = 8.0;
++	lbl.layer.masksToBounds = YES;
++	lbl.userInteractionEnabled = NO;
++	[container addSubview:lbl];
++
++	UILayoutGuide *cutout = [provider cutoutLayoutGuide];
++	[NSLayoutConstraint activateConstraints:@[
++		[lbl.centerXAnchor constraintEqualToAnchor:cutout.centerXAnchor],
++		[lbl.topAnchor constraintEqualToAnchor:cutout.bottomAnchor constant:2.0],
++		[lbl.widthAnchor constraintEqualToConstant:58.0],
++		[lbl.heightAnchor constraintEqualToConstant:16.0],
++	]];
++
++	__weak UILabel *weakLbl = lbl;
++	static mach_timebase_info_data_t tb;
++	if (tb.denom == 0) {
++		mach_timebase_info(&tb);
++	}
++	__block uint64_t prev_frames = 0;
++	__block uint64_t prev_t = mach_absolute_time();
++	size_t sz = sizeof(prev_frames);
++	sysctlbyname("kern.annibale.frames", &prev_frames, &sz, NULL, 0);
++
++	dispatch_source_t timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
++	dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 500 * NSEC_PER_MSEC),
++	    500 * NSEC_PER_MSEC, 50 * NSEC_PER_MSEC);
++	dispatch_source_set_event_handler(timer, ^{
++		UILabel *l = weakLbl;
++		if (l == nil) {
++			dispatch_source_cancel(timer);
++			return;
++		}
++		if (access("/private/var/tmp/annibale_fps_off", F_OK) == 0) {
++			l.hidden = YES;
++			return;
++		}
++		l.hidden = NO;
++		uint64_t now_t = mach_absolute_time();
++		uint64_t cur_frames = 0;
++		size_t s = sizeof(cur_frames);
++		if (sysctlbyname("kern.annibale.frames", &cur_frames, &s, NULL, 0) == 0 && now_t > prev_t) {
++			double dt = (double)(now_t - prev_t) * (double)tb.numer / (double)tb.denom / 1e9;
++			double fps = dt > 0.05 ? (double)(cur_frames - prev_frames) / dt : 0.0;
++			if (fps > 240.0) fps = 240.0;
++			l.text = [NSString stringWithFormat:@"%.0f FPS", fps];
++			if (fps >= 50.0) {
++				l.textColor = [UIColor colorWithRed:0.19 green:0.82 blue:0.35 alpha:1.0];
++			} else if (fps >= 25.0) {
++				l.textColor = [UIColor colorWithRed:1.0 green:0.84 blue:0.04 alpha:1.0];
++			} else {
++				l.textColor = [UIColor colorWithRed:1.0 green:0.27 blue:0.23 alpha:1.0];
++			}
++			prev_frames = cur_frames;
++			prev_t = now_t;
++		}
++	});
++	objc_setAssociatedObject(lbl, (const void *)0x46505332, timer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++	dispatch_resume(timer);
++	fprintf(stderr, "statusbar26: %s attached live FPS HUD pill\n", getprogname());
++}
++
+ static id
+ stui_setup(id self, SEL selector, UIView *container)
+ {
+ 	id regions = original_stui(self, selector, container);
+ 
+ 	widen_cutout_gap(self, container);
++	attach_fps_hud(self, container);
+ 	return regions;
+ }
+ 
+@@ -80,6 +160,7 @@
+ 	id regions = original_uikit(self, selector, container);
+ 
+ 	widen_cutout_gap(self, container);
++	attach_fps_hud(self, container);
+ 	return regions;
+ }
+ 
+@@ -103,6 +184,58 @@
+ 	fprintf(stderr, "statusbar26: %s %s: cutout gap %.0f\n", getprogname(), class_name, CUTOUT_GAP);
+ }
+ 
++#define ISLAND_SHIFT_Y (-3.0)
++
++typedef void (*layout_fn)(id, SEL);
++static layout_fn orig_ap_layout, orig_ap_sec_layout;
++
++static void
++apply_aperture_shift(UIWindow *win)
++{
++	CATransform3D t = CATransform3DMakeTranslation(0.0, ISLAND_SHIFT_Y, 0.0);
++	if (win.layer != nil && !CATransform3DEqualToTransform(win.layer.sublayerTransform, t)) {
++		win.layer.sublayerTransform = t;
++	}
++}
++
++static void
++ap_layout(id self, SEL _cmd)
++{
++	if (orig_ap_layout != NULL) {
++		orig_ap_layout(self, _cmd);
++	}
++	apply_aperture_shift((UIWindow *)self);
++}
++
++static void
++ap_sec_layout(id self, SEL _cmd)
++{
++	if (orig_ap_sec_layout != NULL) {
++		orig_ap_sec_layout(self, _cmd);
++	}
++	apply_aperture_shift((UIWindow *)self);
++}
++
++static void
++install_aperture_shift(const char *cls_name, IMP rep, layout_fn *orig_out)
++{
++	Class cls = objc_getClass(cls_name);
++	if (cls == Nil || *orig_out != NULL) {
++		return;
++	}
++	SEL sel = @selector(layoutSubviews);
++	Method m = class_getInstanceMethod(cls, sel);
++	if (m == NULL) {
++		return;
++	}
++	*orig_out = (layout_fn)method_getImplementation(m);
++	if (!class_addMethod(cls, sel, rep, method_getTypeEncoding(m))) {
++		*orig_out = (layout_fn)method_setImplementation(m, rep);
++	}
++	fprintf(stderr, "statusbar26: %s hooked %s layoutSubviews (shift %.1f pt)\n",
++	        getprogname(), cls_name, ISLAND_SHIFT_Y);
++}
++
+ /* again whenever an image is added: SystemStatusUI may be loaded after this library */
+ static void
+ install_both(const struct mach_header *header, intptr_t slide)
+@@ -115,6 +248,10 @@
+ 	if (original_uikit == NULL) {
+ 		install("_UIStatusBarVisualProvider_DynamicSplit", (IMP)uikit_setup, &original_uikit);
+ 	}
++	if (strcmp(getprogname(), "SpringBoard") == 0) {
++		install_aperture_shift("SBSystemApertureWindow", (IMP)ap_layout, &orig_ap_layout);
++		install_aperture_shift("SBSystemApertureSecureWindow", (IMP)ap_sec_layout, &orig_ap_sec_layout);
++	}
+ }
+ 
+ __attribute__((constructor)) static void
