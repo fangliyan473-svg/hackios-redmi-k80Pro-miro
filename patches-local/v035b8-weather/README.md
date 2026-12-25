@@ -10,7 +10,7 @@
 | 灵动岛居中挖孔适配 | `v035b4` (`bbtest22`) | 灵动岛高度与位置覆盖 K80 Pro 居中前摄挖孔，应用调用态重合 |
 | Display SMMU 直出零回退 | `v035b5-mesa26` (`bbtest24`) | 修复 `MiniFramebufferDisplaySmmu.inc` 复用 L3 槽位回退与页表上限，`fb_direct` 实测 `0` 回退 |
 | Mesa 26.2.5 + Metal 清理 | `v035b5-mesa26` (`bbtest23`/`25`) | 重编 `arm64e` Mesa 26.2.5 `libannibaleair.dylib`；合入 `supportsMemorylessRenderTargets` / `MTLStoreActionDontCare`，移除 `annibalemetal_completion.inc` 锁内无门控刷屏日志 |
-| 9 轴 IMU 与方向重映射 | `v035b6-imu` (`bbtest27`–`27d`) | 合入 `AnnibaleSPU` / `annibale_sensors*` + `lowdma=0xc9238000 lowdma_mb=128`；为 K80 Pro LSM6DSV 添加右手正交重映射 `(-y, -x, -z)`，竖屏/左右横屏自动旋转、测距仪水平仪 `0°`、指南针/陀螺仪/加速度计/磁力计/ALS 全部工作 |
+| 9 轴 IMU 与方向重映射 | `v035b6-imu` (`bbtest27`–`27d`) | 合入 `AnnibaleSPU` / `annibale_sensors*` + `lowdma=0xc9238000 lowdma_mb=128`；为 K80 Pro LSM6DSV 添加右手正交重映射 `(-y, -x, -z)`，竖屏/左右横屏自动旋转、测距仪水平仪 `0°`、陀螺仪/加速度计/磁力计/ALS 全部工作 |
 | 横屏通知/控制中心错位 | `v035b7-rotfix` (`bbtest28`) | 合入上游 `#57`（`k_01232055.patch`，采样旋转 IOSurface 物理布局），横屏下拉 Liquid Glass 背景无旋转/拉伸错位 |
 | TrustZone SCM 等待队列 | `bbtest32` / `v035b8-weather` | 合入上游 `k_c6f00d46.patch` 的 SCM `SLEEP/WAKE` waitq 补丁，解决偶发开机 `PAS_AUTH_AND_RESET(modem, pas=4) -> rc=2` 抢锁无信号 |
 | 天气 Mescal 本机签名 | `bbtest33` / `v035b8-weather` | 同步 `hackios-xnu-userland@599731d` 与 K90 `6c6f90d`，注入 `libannibale-mescal.dylib` 并内置 `/annibale/bin/sapd`（Go 1.25.5 + Unicorn 2.1.4）；首次联网自动拉取 4 个 Apple CoreFP 资产至 `/private/var/annibale-sapd/sapd-home`（`SAP session ready in 53.841s`），`signed 20 bytes -> 501 bytes`，桌面天气小组件显示实时温度，天气主程序及搜索新城市均正常 |
