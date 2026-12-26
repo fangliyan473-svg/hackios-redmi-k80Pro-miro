@@ -1,5 +1,7 @@
 # REDMI K80 Pro (`miro`) running iOS 26 · experimental port repository
 
+[December 26–27 v035b10–v035b13 validation and patches (Wave-61/67/70, zero-VM Apple ID/FairPlay/APNs, baseband `BB not activated` fix, lock-screen tap-to-wake fix)](patches-local/v035b13-appleid-bbact-wakefix/README.md)
+
 [December 25 v035b8-weather validation and patches (earpiece, Dynamic Island, SMMU, Mesa 26.2.5, 9-axis IMU, landscape fix, SCM waitq, Weather Mescal)](patches-local/v035b8-weather/README.md)
 
 [bb-dsds cellular and dual-SIM validation](patches-local/bb-dsds/README.md)
@@ -33,10 +35,10 @@ See the [root.apfs guide (Chinese)](docs/ROOT_APFS.md) to extract, verify and re
 | Status | Item | Notes |
 |---|---|---|
 | ✅ | System and basic UI | iOS 26.6.2 boots to lock screen/home; Settings and common apps work |
-| ✅ | App installation | TrollStore installs decrypted IPA apps |
+| ✅ | Apps and Apple ID | Zero-VM Apple ID, iCloud, standalone APNs (`23 s` mint), App Store encrypted native app FairPlay (`hakios_fairplay.c`) and TrollStore verified |
 | ✅ | Storage and dual boot | APFS data volume, persistent boot menu, Android user data preserved |
 | ✅ | Wi-Fi | 2.4/5 GHz scanning, auto-connect and reconnect after reboot |
-| ✅ | Touch, speaker and buttons | Touch, dual speakers, earpiece/speakerphone switching, right-edge hardware button bezel animations & volume slider alignment, and auto-lock work; earpiece side-button volume control remains open |
+| ✅ | Touch, speaker and buttons | Touch, lock-screen tap-to-wake (`input26-service` restored `HID_USAGE_POWER` wake path), dual speakers, earpiece/speakerphone switching, right-edge hardware button bezel animations & volume slider alignment, and auto-lock work; earpiece side-button volume control remains open |
 | ✅ | Sensors and auto-rotate | 9-axis IMU (LSM6DSV orientation remap), `AnnibaleSPU`, portrait/landscape auto-rotate, Measure Level and Compass verified |
 | ✅ | Weather and Dynamic Island | Local Weather Mescal signing (`libannibale-mescal.dylib` + `sapd`) enables live WeatherWidget and city search; Dynamic Island aligned to centered cutout |
 | 🟡 | Camera | iris42 reached up to about 60 fps in rear preview and 28–30 fps in recording. Front 2592×1458 capture, tap-to-focus and still orientation were verified |
@@ -47,7 +49,7 @@ See the [root.apfs guide (Chinese)](docs/ROOT_APFS.md) to extract, verify and re
 | 🟡 | Heavy installs | Large IPA installs can still exhaust retained GPU resources; not yet stable for daily use |
 | 🟡 | Wallpapers | The lock-screen editor opens and the gallery responds to swipes after the black-screen fix. Spatial Scenes still fail to load |
 | ✅ | Torch and brightness | Torch levels and brightness work and survive reboot |
-| 🟡 | Cellular and dual SIM | 5G SA data, VoNR, two-way IMS SMS and dual signal bars verified; TrustZone SCM `SLEEP/WAKE` waitq fix ported for intermittent `rc=2` no-signal boots |
+| 🟡 | Cellular and dual SIM | 5G SA data, VoNR, two-way IMS SMS and dual signal bars verified; TrustZone SCM `SLEEP/WAKE` waitq fix and `CommCenter` `BB not activated` fake no-signal fix (`v035b12`) landed |
 | ❌ | Not implemented | Location, AirDrop, screen mirroring, CarPlay, etc. |
 
 ## Summary

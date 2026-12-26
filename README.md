@@ -1,5 +1,7 @@
 # REDMI K80 Pro（`miro`）运行 iOS 26 · 实验性移植仓库
 
+[12 月 26–27 日 v035b10–v035b13 实机进度（Wave-61/67/70、零虚拟机 Apple ID/FairPlay/APNs、基带 `BB not activated` 假无信号修复、锁屏点击唤醒修复）](patches-local/v035b13-appleid-bbact-wakefix/README.md)
+
 [12 月 25 日 v035b8-weather 实机进度（听筒/灵动岛/SMMU/Mesa 26.2.5/9 轴 IMU/横屏修复/SCM/天气 Mescal）](patches-local/v035b8-weather/README.md)
 
 [bb-dsds 蜂窝与双卡实机记录](patches-local/bb-dsds/README.md)
@@ -37,10 +39,10 @@
 | 状态 | 项目 | 说明 |
 |---|---|---|
 | ✅ | 系统与基础界面 | iOS 26.6.2 可启动到锁屏/桌面，设置与常用应用可用 |
-| ✅ | 应用安装 | TrollStore 可安装解密后的 IPA |
+| ✅ | 应用与 Apple ID | 零虚拟机 Apple ID、iCloud、独立 APNs（`23 s` 签发）、App Store 加密原生应用 FairPlay（`hakios_fairplay.c`）与 TrollStore 均已验证 |
 | ✅ | 存储与双系统 | APFS 数据卷、持久化启动菜单、Android 用户数据保留 |
 | ✅ | Wi‑Fi | 2.4G/5G 扫描、自动连接、重启重连 |
-| ✅ | 触摸、扬声器与按键 | 触控、双扬声器、通话听筒/免提切换、右侧实体按键挤压动画与右侧音量滑块对齐、自动锁屏可用；通话听筒侧键调音量待修 |
+| ✅ | 触摸、扬声器与按键 | 触控、锁屏点击唤醒（`input26-service` 恢复 `HID_USAGE_POWER` 唤醒路径）、双扬声器、通话听筒/免提切换、右侧实体按键挤压动画与右侧音量滑块对齐、自动锁屏可用；通话听筒侧键调音量待修 |
 | ✅ | 传感器与自动旋转 | 9 轴 IMU（LSM6DSV 方向重映射）、`AnnibaleSPU`、竖屏/左右横屏自动旋转、水平仪已实测 |
 | ✅ | 天气与灵动岛 | 天气 Mescal 本机签名转发（`libannibale-mescal.dylib` + `sapd`）使桌面天气小组件与搜索正常；灵动岛已适配居中挖孔 |
 | 🟡 | 相机 | iris42 实测后摄预览最高约 60 fps、录像约 28–30 fps。前摄 2592×1458 模式、点对焦和成片方向已验证 |
@@ -51,7 +53,7 @@
 | 🟡 | 复杂安装负载 | 大体积 IPA 安装时仍可能触发 GPU 资源保留耗尽，尚不能作为稳定使用场景 |
 | 🟡 | 壁纸 | 锁屏长按编辑黑屏已修复，实测可进入画廊并滑动。空间场景仍无法完成加载 |
 | ✅ | 手电筒与亮度 | 手电档位与亮度调节可用，重启后保留亮度 |
-| 🟡 | 蜂窝与双卡 | 5G SA 数据、双卡 VoNR、双向 IMS 短信与双卡信号格已验证；已合入 TrustZone SCM `SLEEP/WAKE` 等待队列修复偶发无信号（`rc=2`） |长时间待机可能会发生基带掉线。
+| 🟡 | 蜂窝与双卡 | 5G SA 数据、双卡 VoNR、双向 IMS 短信与双卡信号格已验证；已合入 SCM `SLEEP/WAKE` 等待队列及 `CommCenter` `BB not activated` 假无信号修复（`v035b12`） |长时间待机可能会发生基带掉线。
 | ❌ | 未实现 | 定位、隔空投送、屏幕镜像、CarPlay 等 |
 
 ## 当前状态摘要
