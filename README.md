@@ -1,5 +1,7 @@
 # REDMI K80 Pro（`miro`）运行 iOS 26 · 实验性移植仓库
 
+[最新发行包 `v0.1.0`（Release 下载与自备材料清单）](https://github.com/fangliyan473-svg/hackios-redmi-k80Pro-miro/releases/tag/v0.1.0)
+
 [12 月 26–27 日 v035b10–v035b13 实机进度（Wave-61/67/70、零虚拟机 Apple ID/FairPlay/APNs、基带 `BB not activated` 假无信号修复、锁屏点击唤醒修复）](patches-local/v035b13-appleid-bbact-wakefix/README.md)
 
 [12 月 25 日 v035b8-weather 实机进度（听筒/灵动岛/SMMU/Mesa 26.2.5/9 轴 IMU/横屏修复/SCM/天气 Mescal）](patches-local/v035b8-weather/README.md)

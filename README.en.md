@@ -1,5 +1,7 @@
 # REDMI K80 Pro (`miro`) running iOS 26 · experimental port repository
 
+[Latest release `v0.1.0` (download and owner-supplied prerequisites)](https://github.com/fangliyan473-svg/hackios-redmi-k80Pro-miro/releases/tag/v0.1.0)
+
 [December 26–27 v035b10–v035b13 validation and patches (Wave-61/67/70, zero-VM Apple ID/FairPlay/APNs, baseband `BB not activated` fix, lock-screen tap-to-wake fix)](patches-local/v035b13-appleid-bbact-wakefix/README.md)
 
 [December 25 v035b8-weather validation and patches (earpiece, Dynamic Island, SMMU, Mesa 26.2.5, 9-axis IMU, landscape fix, SCM waitq, Weather Mescal)](patches-local/v035b8-weather/README.md)
